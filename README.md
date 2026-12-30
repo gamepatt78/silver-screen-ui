@@ -69,25 +69,38 @@ In the Netlify dashboard, open the site at [sliverscreen-ui.netlify.app](https:/
 
 Save the variable and trigger a new deploy so the function receives it. Never add the real value to this repository, `netlify.toml`, or `js/script.js`. If a real key was ever committed or shared, revoke/rotate it in TMDB.
 
-## Demo and screenshots
+## Live Walkthrough Demo
 
-- [Demo recording (104,525 bytes; under 10 MB)](screenshots/demo.mp4)
-- `screenshots/search-results.png` - not captured yet.
-- `screenshots/loading-and-error.png` - not captured yet.
+<!-- Replace the placeholder below with GitHub's bare user-attachments URL. Do not wrap it in Markdown or HTML. -->
+PASTE_GITHUB_USER_ATTACHMENT_URL_HERE
 
-To capture the PNGs locally, run `netlify dev` with `TMDB_API_KEY` configured and open its local URL in a browser. Search for a title, wait for the results, and save a screenshot as `screenshots/search-results.png`. Submit an empty query to show the validation message and capture `screenshots/loading-and-error.png`.
+- Fallback video: [screenshots/demo.mp4](screenshots/demo.mp4) (104,525 bytes; under 10 MB)
+- Live site: [https://sliverscreen-ui.netlify.app/](https://sliverscreen-ui.netlify.app/)
+
+### Add inline GitHub playback
+
+1. Sign in to GitHub in your browser and open [the README editor](https://github.com/gamepatt78/silver-screen-ui/edit/main/README.md).
+2. In the editor, drag `screenshots/demo.mp4` from the local project into the README editing area and wait for GitHub to finish uploading it.
+3. Copy the generated `https://github.com/user-attachments/assets/...` URL and replace `PASTE_GITHUB_USER_ATTACHMENT_URL_HERE` with that exact URL on its own line. Do not use Markdown link brackets or a `<video>` tag.
+4. Commit the README change to `main`. GitHub renders the bare user-attachments URL as an inline video player.
+
+The browser session used to prepare this README is signed out of GitHub, so the attachment upload must be completed interactively.
+
+### Screenshots
+
+`screenshots/search-results.png` and `screenshots/loading-and-error.png` have not been captured yet. To capture them locally, run `netlify dev` with `TMDB_API_KEY` configured and open its local URL in a browser. Search for a title, wait for the results, and save `screenshots/search-results.png`. Submit an empty query to show the validation message and save `screenshots/loading-and-error.png`.
 
 ## TMDB attribution
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
-## Finalize on GitHub
+## Publish README updates
 
-From this folder, verify that `js/script.js` still contains only the `YOUR_TMDB_API_KEY` placeholder, then run:
+After replacing the inline video placeholder with GitHub's generated URL, run from this folder:
 
 ```powershell
-git add README.md screenshots/ index.html css/style.css js/script.js netlify.toml netlify/functions/tmdb.js
-git commit -m "Add live demo recording, verify Netlify deployment, and update README"
+git add README.md
+git commit -m "Add inline GitHub walkthrough video"
 git push origin main
 ```
 
