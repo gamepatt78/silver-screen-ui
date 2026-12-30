@@ -1,5 +1,6 @@
-const API_KEY = "YOUR_OMDB_API_KEY";
-const BASE_URL = "https://www.omdbapi.com/";
+const API_KEY = "YOUR_TMDB_API_KEY";
+const BASE_URL = "https://api.themoviedb.org/3";
+const IMAGE_BASE_URL = "https://image.tmdb.org/t/p/w500";
 const RECENT_SEARCHES_KEY = "movie_search_recent_v1";
 
 const searchForm = document.querySelector("#search-form");
@@ -16,7 +17,14 @@ const fallbackPoster = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
 let activeDialog = null;
 
 function setStatus(message) {
-  statusElement.textContent = message;
+  if (statusElement) {
+    statusElement.textContent = message;
+  }
+}
+
+function isHttpEnvironment() {
+  return typeof window !== "undefined"
+    && (window.location.protocol === "http:" || window.location.protocol === "https:");
 }
 
 function readRecentSearches() {
@@ -34,6 +42,10 @@ function readRecentSearches() {
 }
 
 function renderRecentSearches() {
+  if (!recentSearches) {
+    return;
+  }
+
   recentSearches.replaceChildren();
 
   try {
@@ -53,8 +65,10 @@ function renderRecentSearches() {
       chip.type = "button";
       chip.textContent = query;
       chip.addEventListener("click", () => {
-        searchInput.value = query;
-        runSearch(query, typeFilter.value);
+        if (searchInput) {
+          searchInput.value = query;
+        }
+        runSearch(query, typeFilter ? typeFilter.value : "");
       });
       recentSearches.append(chip);
     }
@@ -78,8 +92,8 @@ function createMovieCard(movie) {
 
   const poster = document.createElement("img");
   poster.className = "movie-poster";
-  poster.src = movie.Poster && movie.Poster !== "N/A" ? movie.Poster : fallbackPoster;
-  poster.alt = `Poster for ${movie.Title}`;
+  poster.src = movie.posterUrl;
+  poster.alt = `Poster for ${movie.title}`;
   poster.loading = "lazy";
   poster.addEventListener("error", () => {
     poster.src = fallbackPoster;
@@ -89,11 +103,11 @@ function createMovieCard(movie) {
   content.className = "movie-card-content";
 
   const title = document.createElement("h2");
-  title.textContent = movie.Title;
+  title.textContent = movie.title;
 
   const year = document.createElement("p");
   year.className = "movie-year";
-  year.textContent = `${movie.Year || "Year unavailable"} · ${movie.Type || "Title"}`;
+  year.textContent = `${movie.year} · ${movie.mediaType === "tv" ? "Series" : "Movie"}`;
 
   const detailsButton = document.createElement("button");
   detailsButton.className = "details-button";
@@ -106,51 +120,124 @@ function createMovieCard(movie) {
   return card;
 }
 
+async function fetchTmdbData(url) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(
+      errorData?.status_message
+        || errorData?.error
+        || `TMDB request failed with status ${response.status}.`,
+    );
+  }
+
+  const data = await response.json();
+  if (data.status_message) {
+    throw new Error(data.status_message);
+  }
+  return data;
+}
+
+async function requestTmdb(proxyParams, directPath, directParams) {
+  const hasLocalApiKey = API_KEY && API_KEY !== "YOUR_TMDB_API_KEY";
+  let proxyError;
+
+  if (isHttpEnvironment()) {
+    try {
+      const proxyQuery = new URLSearchParams(proxyParams);
+      return await fetchTmdbData(`/.netlify/functions/tmdb?${proxyQuery.toString()}`);
+    } catch (error) {
+      proxyError = error;
+      if (!hasLocalApiKey) {
+        throw error;
+      }
+    }
+  }
+
+  if (hasLocalApiKey) {
+    const directQuery = new URLSearchParams({
+      api_key: API_KEY,
+      ...directParams,
+    });
+    return fetchTmdbData(`${BASE_URL}${directPath}?${directQuery.toString()}`);
+  }
+
+  if (proxyError) {
+    throw proxyError;
+  }
+  throw new Error(
+    "TMDB proxy is unavailable. Set TMDB_API_KEY in Netlify, or add your API key locally for testing.",
+  );
+}
+
 async function runSearch(query, type = "") {
-  const cleanQuery = query.trim();
+  const cleanQuery = typeof query === "string" ? query.trim() : "";
   if (!cleanQuery) {
     setStatus("Enter a movie or series title to search.");
-    searchInput.focus();
+    searchInput?.focus();
     return;
   }
 
-  if (!API_KEY || API_KEY === "YOUR_OMDB_API_KEY") {
-    setStatus("Add your OMDb API key in js/script.js before searching.");
+  if ((!API_KEY || API_KEY === "YOUR_TMDB_API_KEY") && !isHttpEnvironment()) {
+    setStatus("Use Netlify Dev or add your TMDB API key in js/script.js locally for testing.");
     return;
   }
 
-  resultsElement.replaceChildren();
+  resultsElement?.replaceChildren();
   setStatus("Loading results...");
 
-  const params = new URLSearchParams({
-    apikey: API_KEY,
-    s: cleanQuery,
-  });
-  if (type) {
-    params.set("type", type);
-  }
+  const endpoint = type === "movie"
+    ? "/search/movie"
+    : type === "series"
+      ? "/search/tv"
+      : "/search/multi";
+  const directParams = {
+    query: cleanQuery,
+    include_adult: "false",
+  };
+  const proxyParams = {
+    action: "search",
+    query: cleanQuery,
+    type,
+  };
 
   try {
-    const response = await fetch(`${BASE_URL}?${params.toString()}`);
-    if (!response.ok) {
-      throw new Error(`Request failed with status ${response.status}.`);
-    }
+    const data = await requestTmdb(proxyParams, endpoint, directParams);
+    const results = Array.isArray(data.results) ? data.results : [];
+    const movies = results
+      .filter((item) => (
+        type === "movie"
+          || type === "series"
+          || item.media_type === "movie"
+          || item.media_type === "tv"
+      ))
+      .map((item) => {
+        const mediaType = type === "series"
+          ? "tv"
+          : type === "movie"
+            ? "movie"
+            : item.media_type;
+        const date = item.release_date || item.first_air_date || "";
+        return {
+          id: item.id,
+          mediaType,
+          title: item.title || item.name || "Untitled",
+          year: date.slice(0, 4) || "Year unavailable",
+          posterUrl: item.poster_path ? `${IMAGE_BASE_URL}${item.poster_path}` : fallbackPoster,
+        };
+      });
 
-    const data = await response.json();
-    if (data.Response === "False") {
-      throw new Error(data.Error || "No matching movies found.");
-    }
-
-    const movies = Array.isArray(data.Search) ? data.Search : [];
     if (movies.length === 0) {
-      throw new Error("No matching movies found.");
+      throw new Error("No matching movies or series found.");
     }
 
-    const fragment = document.createDocumentFragment();
-    for (const movie of movies) {
-      fragment.append(createMovieCard(movie));
+    if (resultsElement) {
+      const fragment = document.createDocumentFragment();
+      for (const movie of movies) {
+        fragment.append(createMovieCard(movie));
+      }
+      resultsElement.replaceChildren(fragment);
     }
-    resultsElement.replaceChildren(fragment);
 
     try {
       saveRecentSearch(cleanQuery);
@@ -176,35 +263,30 @@ function closeDialog() {
 }
 
 async function showDetails(movie) {
-  if (!movie.imdbID) {
+  const id = movie?.id;
+  const mediaType = movie?.mediaType;
+  const movieTitle = movie?.title || movie?.Title || "this title";
+
+  if (!id || (mediaType !== "movie" && mediaType !== "tv")) {
     setStatus("Details are unavailable for this title.");
     return;
   }
 
-  if (!API_KEY || API_KEY === "YOUR_OMDB_API_KEY") {
-    setStatus("Add your OMDb API key in js/script.js before loading details.");
+  if ((!API_KEY || API_KEY === "YOUR_TMDB_API_KEY") && !isHttpEnvironment()) {
+    setStatus("Use Netlify Dev or add your TMDB API key in js/script.js locally for testing.");
     return;
   }
 
-  setStatus(`Loading details for ${movie.Title}...`);
-  const params = new URLSearchParams({
-    apikey: API_KEY,
-    i: movie.imdbID,
-    plot: "short",
-  });
-
+  setStatus(`Loading details for ${movieTitle}...`);
   try {
-    const response = await fetch(`${BASE_URL}?${params.toString()}`);
-    if (!response.ok) {
-      throw new Error(`Request failed with status ${response.status}.`);
-    }
-
-    const details = await response.json();
-    if (details.Response === "False") {
-      throw new Error(details.Error || "Unable to load title details.");
-    }
-
+    const directPath = `/${mediaType}/${encodeURIComponent(id)}`;
+    const details = await requestTmdb({
+      action: "details",
+      id: String(id),
+      mediaType,
+    }, directPath, {});
     closeDialog();
+
     const backdrop = document.createElement("div");
     backdrop.className = "modal-backdrop";
 
@@ -222,20 +304,31 @@ async function showDetails(movie) {
 
     const title = document.createElement("h2");
     title.id = "details-title";
-    title.textContent = details.Title || movie.Title;
+    title.textContent = details.title || details.name || movieTitle;
+
+    const year = (details.release_date || details.first_air_date || "").slice(0, 4)
+      || "Year unavailable";
+    const genres = Array.isArray(details.genres)
+      ? details.genres.map((genre) => genre.name).filter(Boolean).join(", ")
+      : "";
+    const runtime = details.runtime
+      ? `${details.runtime} min`
+      : details.episode_run_time?.[0]
+        ? `${details.episode_run_time[0]} min/ep`
+        : details.number_of_seasons
+          ? `${details.number_of_seasons} season(s)`
+          : "Runtime unavailable";
+    const rating = typeof details.vote_average === "number" && details.vote_average > 0
+      ? details.vote_average.toFixed(1)
+      : "N/A";
 
     const meta = document.createElement("p");
     meta.className = "detail-meta";
-    meta.textContent = [
-      details.Year || "Year unavailable",
-      details.Genre || "Genre unavailable",
-      details.Runtime || "Runtime unavailable",
-      `IMDb: ${details.imdbRating && details.imdbRating !== "N/A" ? details.imdbRating : "N/A"}`,
-    ].join(" · ");
+    meta.textContent = `${year} · ${genres || "Genre unavailable"} · ${runtime} · TMDB: ${rating}`;
 
     const plot = document.createElement("p");
     plot.className = "detail-plot";
-    plot.textContent = details.Plot || "No plot summary is available.";
+    plot.textContent = details.overview || "No plot summary is available.";
 
     const closeTextButton = document.createElement("button");
     closeTextButton.className = "details-button";
@@ -261,15 +354,17 @@ async function showDetails(movie) {
     document.addEventListener("keydown", onKeydown);
     document.body.append(backdrop);
     closeButton.focus();
-    setStatus(`Details loaded for ${details.Title || movie.Title}.`);
+    setStatus(`Details loaded for ${details.title || details.name || movieTitle}.`);
   } catch (error) {
     setStatus(error instanceof Error ? error.message : "Unable to load title details.");
   }
 }
 
-searchForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  runSearch(searchInput.value, typeFilter.value);
-});
+if (searchForm) {
+  searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    runSearch(searchInput ? searchInput.value : "", typeFilter ? typeFilter.value : "");
+  });
+}
 
 document.addEventListener("DOMContentLoaded", renderRecentSearches);
