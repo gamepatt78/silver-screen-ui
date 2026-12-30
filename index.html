@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Search movies and series with the OMDb API.">
+    <title>Movie Search</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/script.js" defer></script>
+  </head>
+  <body>
+    <main class="container">
+      <header class="site-header">
+        <p class="eyebrow">Discover your next watch</p>
+        <h1>Movie Search</h1>
+        <p class="intro">Find movies and series, then open a title for more details.</p>
+      </header>
+
+      <form id="search-form" class="search-form">
+        <label class="sr-only" for="search-input">Movie or series title</label>
+        <input id="search-input" type="search" placeholder="Search by title..." autocomplete="off">
+        <label class="sr-only" for="type-filter">Filter by type</label>
+        <select id="type-filter">
+          <option value="">All Types</option>
+          <option value="movie">Movies</option>
+          <option value="series">Series</option>
+        </select>
+        <button type="submit">Search</button>
+      </form>
+
+      <div id="recent-searches" class="recent-searches" aria-label="Recent searches"></div>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+      <section id="results" class="grid" aria-label="Search results"></section>
+    </main>
+  </body>
+</html>
