@@ -1,113 +1,226 @@
 # Movie Search App
 
-**Cook N Klean Web Development Internship - Week 4 Deliverable**
+### Cook N Klean | Web Development Internship - Week 4 Deliverable
 
-- GitHub: [https://github.com/gamepatt78/silver-screen-ui](https://github.com/gamepatt78/silver-screen-ui)
-- Live site: [https://sliverscreen-ui.netlify.app/](https://sliverscreen-ui.netlify.app/)
+A responsive movie and television discovery application powered by the TMDB API, featuring dynamic search, interactive content details, recent search history, and secure server-side API integration.
 
-## Overview
+**Project links**
 
-A responsive movie and TV series search app built with vanilla HTML, CSS, and JavaScript. The browser sends searches and detail lookups through a same-origin Netlify Function proxy; the TMDB API key stays in the server environment.
+- **GitHub repository:** [https://github.com/gamepatt78/silver-screen-ui](https://github.com/gamepatt78/silver-screen-ui)
+- **Live application:** [https://sliverscreen-ui.netlify.app/](https://sliverscreen-ui.netlify.app/)
 
-## Feature checklist
+---
 
-- [x] Search all types, movies, and TV series.
-- [x] Show posters, titles, years, and accessible movie/series detail dialogs.
-- [x] Close details with the close button, backdrop, or Escape key.
-- [x] Store up to five case-insensitively deduplicated recent searches in `localStorage`.
-- [x] Show loading, empty-query, no-match, and API error states.
-- [x] Use a responsive dark-slate layout and fallback poster.
-- [x] Display the required TMDB attribution.
-- [x] Keep the production API key server-side with the Netlify Function proxy.
-- [x] Smoke-test the live movie, series, and all-types searches; proxy requests returned HTTP 200 without an `api_key` query parameter.
+## Project overview
 
-## Architecture
+Movie Search App is a lightweight, responsive web application developed using HTML5, CSS3, and vanilla JavaScript. It enables users to discover movies and television series through an intuitive search interface powered by The Movie Database (TMDB) API.
 
-The client sends `GET /.netlify/functions/tmdb?action=search` for searches and `GET /.netlify/functions/tmdb?action=details` for detail lookups. The function in `netlify/functions/tmdb.js` validates the allowlisted action and input, reads `process.env.TMDB_API_KEY`, and makes the corresponding TMDB v3 request. It returns JSON and upstream error statuses to the client. On production HTTP(S), the browser does not send an API key to TMDB or include it in the function URL.
+The application uses a server-proxied API architecture with Netlify Functions, keeping production API credentials on the server rather than exposing them in client-side JavaScript.
 
-## Tech stack
+## Key features
 
-- Semantic HTML5, CSS3, and vanilla JavaScript (ES6+)
-- TMDB REST API v3
-- Netlify Functions
+- **Multi-category search:** Search all supported content, movies, or television series.
+- **Dynamic search results:** Display titles, release years, and poster artwork.
+- **Interactive detail views:** Accessible dialogs with additional movie and series information.
+- **Keyboard accessibility:** Close dialogs with Escape, the close button, or backdrop click.
+- **Recent search history:** Persist up to five recent searches in browser local storage.
+- **Case-insensitive deduplication:** Prevent duplicate recent searches regardless of letter casing.
+- **Application states:** Loading, empty input, no-result, and API error feedback.
+- **Responsive interface:** Dark-slate layout adapts to different screen sizes.
+- **Fallback artwork:** Preserve the card layout when poster images are unavailable.
+- **TMDB attribution:** Display the required third-party attribution.
+- **Secure API integration:** Use server-side environment variables for production API credentials.
 
-## Folder structure
+## Technical architecture
+
+The application separates presentation logic from external API communication.
+
+### Request lifecycle
+
+1. The user submits a search query or requests a title's details.
+2. The JavaScript client calls the Netlify Function endpoint.
+3. The serverless function validates the action and input parameters.
+4. The function reads `TMDB_API_KEY` from its server environment.
+5. The function requests the corresponding data from TMDB.
+6. It returns JSON to the client, which updates the interface.
+
+### API proxy endpoints
+
+| Operation | Endpoint |
+| --- | --- |
+| Search | `GET /.netlify/functions/tmdb?action=search` |
+| Details | `GET /.netlify/functions/tmdb?action=details` |
+
+**Security considerations**
+
+- Production API credentials are stored in Netlify environment variables.
+- Production browser requests do not contain the TMDB API key.
+- The serverless function validates supported actions and request parameters.
+- TMDB error statuses and messages are returned to the client.
+- The key is not included in browser-facing function URLs.
+
+## Technology stack
+
+| Category | Technologies |
+| --- | --- |
+| Frontend | HTML5, CSS3, JavaScript ES6+ |
+| API integration | TMDB REST API v3 |
+| Backend | Netlify Functions |
+| Runtime | Node.js |
+| Browser storage | LocalStorage |
+| Deployment | Netlify |
+| Version control | Git, GitHub |
+
+## Project structure
 
 ```text
 movie-search-app/
-|-- css/
-|   `-- style.css
-|-- js/
-|   `-- script.js
-|-- netlify/
-|   `-- functions/
-|       `-- tmdb.js
-|-- screenshots/
-|   |-- .gitkeep
-|   `-- demo.mp4
-|-- .gitignore
-|-- index.html
-|-- netlify.toml
-`-- README.md
+├── css/
+│   └── style.css
+├── js/
+│   └── script.js
+├── netlify/
+│   └── functions/
+│       └── tmdb.js
+├── screenshots/
+│   ├── .gitkeep
+│   └── demo.mp4
+├── .gitignore
+├── index.html
+├── netlify.toml
+└── README.md
 ```
 
-## Local testing
+## Local development setup
 
-1. Install Node.js and the Netlify CLI if needed: `npm install -g netlify-cli`.
-2. In PowerShell, set the local server environment variable before launching Netlify Dev: `$env:TMDB_API_KEY = "your-key"`.
-3. From this folder, run `netlify dev`.
-4. Open the local URL printed by Netlify Dev. The app calls `/.netlify/functions/tmdb`, and the function reads the key from the server environment.
+### Prerequisites
 
-For static Live Server or `file://` testing only, you may replace `YOUR_TMDB_API_KEY` in `js/script.js` locally. Direct browser-to-TMDB requests are used only when you explicitly replace that placeholder. Restore the placeholder before staging or committing; keys placed in browser code are visible to users.
+- Node.js and npm
+- Netlify CLI
+- TMDB API key
 
-## Netlify deployment and API key
+### Installation and execution
 
-In the Netlify dashboard, open the site at [sliverscreen-ui.netlify.app](https://sliverscreen-ui.netlify.app/), then go to **Site configuration → Environment variables** and add:
+1. Install the Netlify CLI:
 
-- Key: `TMDB_API_KEY`
-- Value: your TMDB API key
+   ```powershell
+   npm install -g netlify-cli
+   ```
 
-Save the variable and trigger a new deploy so the function receives it. Never add the real value to this repository, `netlify.toml`, or `js/script.js`. If a real key was ever committed or shared, revoke/rotate it in TMDB.
+2. In PowerShell, set the local server environment variable before launching Netlify Dev:
+
+   ```powershell
+   $env:TMDB_API_KEY = "your-tmdb-api-key"
+   ```
+
+3. From the project root, start the development server:
+
+   ```powershell
+   netlify dev
+   ```
+
+4. Open the local URL printed by Netlify CLI.
+
+The application calls `/.netlify/functions/tmdb`; the function reads the API key from the server environment.
+
+> **Security note:** Direct browser-to-TMDB requests are only for isolated static testing when you explicitly replace `YOUR_TMDB_API_KEY` in `js/script.js` locally. Restore the placeholder before staging or committing. Never commit a real API key to client-side JavaScript or source control.
+
+## Production deployment
+
+The application is deployed using Netlify.
+
+### Environment configuration
+
+1. Open the [Netlify Dashboard](https://app.netlify.com/).
+2. Select the `sliverscreen-ui` project.
+3. Go to **Site configuration → Environment variables**.
+4. Add the following variable:
+
+   | Variable | Value |
+   | --- | --- |
+   | `TMDB_API_KEY` | Your TMDB API key |
+
+5. Save the configuration and trigger a new deploy so the function receives the updated value.
+
+Never expose production credentials in `js/script.js`, `netlify.toml`, public GitHub commits, or browser URLs/client-side requests. If a production credential was previously exposed, revoke and regenerate it.
+
+### Deploy using Netlify CLI
+
+After confirming the production environment variable is configured, run from the project root:
+
+```powershell
+netlify deploy --prod --dir=.
+```
+
+## Testing and verification
+
+| Test scenario | Result |
+| --- | --- |
+| Movie search (`Inception`) | Passed |
+| Television series search (`Breaking Bad`) | Passed |
+| All-content search (`Batman`) | Passed |
+| API proxy communication | HTTP 200 |
+| API key excluded from proxy URL | Verified |
+| Recent-search chips and local storage | Passed |
+| Details dialog close button, backdrop, and Escape | Passed |
+| Empty-query and no-match states | Passed |
+| Responsive interface | Implemented |
+
+The production movie, series, and all-content search requests returned HTTP 200 during smoke testing. All observed TMDB requests went through the Netlify Function proxy without an `api_key` query parameter.
 
 ## Live Walkthrough Demo
 
 <!-- Replace the placeholder below with GitHub's bare user-attachments URL. Do not wrap it in Markdown or HTML. -->
 PASTE_GITHUB_USER_ATTACHMENT_URL_HERE
 
-- Fallback video: [screenshots/demo.mp4](screenshots/demo.mp4) (104,525 bytes; under 10 MB)
-- Live site: [https://sliverscreen-ui.netlify.app/](https://sliverscreen-ui.netlify.app/)
+**Fallback video:** [screenshots/demo.mp4](screenshots/demo.mp4) (104,525 bytes; under 10 MB)
 
-### Add inline GitHub playback
+**Live application:** [https://sliverscreen-ui.netlify.app/](https://sliverscreen-ui.netlify.app/)
 
-1. Sign in to GitHub in your browser and open [the README editor](https://github.com/gamepatt78/silver-screen-ui/edit/main/README.md).
-2. In the editor, drag `screenshots/demo.mp4` from the local project into the README editing area and wait for GitHub to finish uploading it.
-3. Copy the generated `https://github.com/user-attachments/assets/...` URL and replace `PASTE_GITHUB_USER_ATTACHMENT_URL_HERE` with that exact URL on its own line. Do not use Markdown link brackets or a `<video>` tag.
-4. Commit the README change to `main`. GitHub renders the bare user-attachments URL as an inline video player.
+### Embed the demo on GitHub
 
-The browser session used to prepare this README is signed out of GitHub, so the attachment upload must be completed interactively.
+1. Sign in to GitHub in your browser and open the [GitHub README editor](https://github.com/gamepatt78/silver-screen-ui/edit/main/README.md).
+2. Drag and drop `screenshots/demo.mp4` from the local project into the README editing area.
+3. Wait for GitHub to finish uploading the video.
+4. Copy the generated `https://github.com/user-attachments/assets/...` URL.
+5. Replace `PASTE_GITHUB_USER_ATTACHMENT_URL_HERE` with that exact URL on its own line. Do not wrap it in Markdown link brackets or a `<video>` tag.
+6. Commit the README update to the `main` branch.
 
-### Screenshots
+GitHub renders the bare user-attachments URL as an inline video player. The browser session used to prepare this README is signed out of GitHub, so the attachment upload must be completed interactively.
 
-`screenshots/search-results.png` and `screenshots/loading-and-error.png` have not been captured yet. To capture them locally, run `netlify dev` with `TMDB_API_KEY` configured and open its local URL in a browser. Search for a title, wait for the results, and save `screenshots/search-results.png`. Submit an empty query to show the validation message and save `screenshots/loading-and-error.png`.
+## Screenshots
 
-## TMDB attribution
+The following screenshots have not been captured yet:
 
-This product uses the TMDB API but is not endorsed or certified by TMDB.
+- `screenshots/search-results.png` - movie and television search results.
+- `screenshots/loading-and-error.png` - validation, loading, and error states.
 
-## Publish README updates
+Capture them locally using `netlify dev` with `TMDB_API_KEY` configured. Search for a title and save the results as `screenshots/search-results.png`. Submit an empty query to display the validation message and capture `screenshots/loading-and-error.png`.
 
-After replacing the inline video placeholder with GitHub's generated URL, run from this folder:
+## Third-party attribution
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. Movie and television metadata, including associated artwork, is provided through The Movie Database.
+
+## Repository maintenance
+
+To publish README updates after adding the GitHub user-attachments URL:
 
 ```powershell
 git add README.md
-git commit -m "Add inline GitHub walkthrough video"
+git commit -m "Improve project documentation and demo"
 git push origin main
 ```
 
-## Redeploy to Netlify
+After updating production environment variables or application code, trigger a new Netlify deployment.
 
-After confirming `TMDB_API_KEY` is set in the Netlify site's Environment variables, trigger a deploy from the Netlify dashboard or run:
+---
 
-```powershell
-netlify deploy --prod --dir=.
-```
+**Project:** Movie Search App
+
+**Organization:** Cook N Klean
+
+**Program:** Web Development Internship
+
+**Milestone:** Week 4 Deliverable
+
+**Developer:** Athwin Videsh M.
